@@ -16,8 +16,10 @@ class SidebarMenuConfig {
   final IconData icon;
   final String Function(BuildContext context) title;
   final List<SidebarChildMenuConfig> children;
+
   /// When non-null and returns false, the item is hidden (e.g. billing for users without [Right.read] on billing).
   final bool Function(BuildContext context)? isVisible;
+
   /// Soft gold treatment to draw attention (e.g. Offres Weebi).
   final bool highlightGold;
 
@@ -205,50 +207,50 @@ class _SidebarState extends State<Sidebar> {
     var currentLocation = widget.selectedMenuUri ?? '';
 
     if (currentLocation.isEmpty && widget.autoSelectMenu) {
-      currentLocation = GoRouter.of(context)
-          .routerDelegate
-          .currentConfiguration
-          .uri
-          .toString();
+      currentLocation = GoRouter.of(
+        context,
+      ).routerDelegate.currentConfiguration.uri.toString();
     }
 
     return Column(
-      children: widget.sidebarConfigs.map<Widget>((menu) {
-          if (menu.isVisible != null && !menu.isVisible!(context)) {
-            return const SizedBox.shrink();
-          }
-          if (menu.children.isEmpty) {
-            return _sidebarMenu(
-              context,
-              EdgeInsets.fromLTRB(
-                sidebarTheme.menuLeftPadding,
-                sidebarTheme.menuTopPadding,
-                sidebarTheme.menuRightPadding,
-                sidebarTheme.menuBottomPadding,
-              ),
-              menu.uri,
-              menu.icon,
-              menu.title(context),
-              (currentLocation.startsWith(menu.uri)),
-              highlightGold: menu.highlightGold,
-            );
-          } else {
-            return _expandableSidebarMenu(
-              context,
-              EdgeInsets.fromLTRB(
-                sidebarTheme.menuLeftPadding,
-                sidebarTheme.menuTopPadding,
-                sidebarTheme.menuRightPadding,
-                sidebarTheme.menuBottomPadding,
-              ),
-              menu.uri,
-              menu.icon,
-              menu.title(context),
-              menu.children,
-              currentLocation,
-            );
-          }
-        }).toList(growable: false),
+      children: widget.sidebarConfigs
+          .map<Widget>((menu) {
+            if (menu.isVisible != null && !menu.isVisible!(context)) {
+              return const SizedBox.shrink();
+            }
+            if (menu.children.isEmpty) {
+              return _sidebarMenu(
+                context,
+                EdgeInsets.fromLTRB(
+                  sidebarTheme.menuLeftPadding,
+                  sidebarTheme.menuTopPadding,
+                  sidebarTheme.menuRightPadding,
+                  sidebarTheme.menuBottomPadding,
+                ),
+                menu.uri,
+                menu.icon,
+                menu.title(context),
+                (currentLocation.startsWith(menu.uri)),
+                highlightGold: menu.highlightGold,
+              );
+            } else {
+              return _expandableSidebarMenu(
+                context,
+                EdgeInsets.fromLTRB(
+                  sidebarTheme.menuLeftPadding,
+                  sidebarTheme.menuTopPadding,
+                  sidebarTheme.menuRightPadding,
+                  sidebarTheme.menuBottomPadding,
+                ),
+                menu.uri,
+                menu.icon,
+                menu.title(context),
+                menu.children,
+                currentLocation,
+              );
+            }
+          })
+          .toList(growable: false),
     );
   }
 
@@ -267,8 +269,8 @@ class _SidebarState extends State<Sidebar> {
     final textColor = isSelected
         ? sidebarTheme.menuSelectedFontColor
         : highlightGold
-            ? gold
-            : sidebarTheme.foregroundColor;
+        ? gold
+        : sidebarTheme.foregroundColor;
 
     return Padding(
       padding: padding,
@@ -287,11 +289,7 @@ class _SidebarState extends State<Sidebar> {
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: (sidebarTheme.menuFontSize + 4.0),
-                color: textColor,
-              ),
+              _menuIcon(icon, textColor, sidebarTheme.menuFontSize + 4.0),
               const SizedBox(width: kDefaultPadding * 0.5),
               Flexible(
                 child: Text(
@@ -299,8 +297,9 @@ class _SidebarState extends State<Sidebar> {
                   style: TextStyle(
                     fontSize: sidebarTheme.menuFontSize,
                     color: textColor,
-                    fontWeight:
-                        highlightGold ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: highlightGold
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                   ),
                 ),
               ),
@@ -310,8 +309,8 @@ class _SidebarState extends State<Sidebar> {
           selected: isSelected,
           selectedTileColor: sidebarTheme.menuSelectedBackgroundColor,
           shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(sidebarTheme.menuBorderRadius)),
+            borderRadius: BorderRadius.circular(sidebarTheme.menuBorderRadius),
+          ),
           textColor: textColor,
           hoverColor: sidebarTheme.menuHoverColor,
         ),
@@ -330,8 +329,9 @@ class _SidebarState extends State<Sidebar> {
   ) {
     final themeData = Theme.of(context);
     final sidebarTheme = Theme.of(context).extension<AppSidebarTheme>()!;
-    final hasSelectedChild =
-        children.any((e) => currentLocation.startsWith(e.uri));
+    final hasSelectedChild = children.any(
+      (e) => currentLocation.startsWith(e.uri),
+    );
     final parentTextColor = (hasSelectedChild
         ? sidebarTheme.menuSelectedFontColor
         : sidebarTheme.foregroundColor);
@@ -341,7 +341,8 @@ class _SidebarState extends State<Sidebar> {
       child: Card(
         color: Colors.transparent,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(sidebarTheme.menuBorderRadius)),
+          borderRadius: BorderRadius.circular(sidebarTheme.menuBorderRadius),
+        ),
         elevation: 0.0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
@@ -367,34 +368,35 @@ class _SidebarState extends State<Sidebar> {
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                _menuIcon(
                   icon,
-                  size: (sidebarTheme.menuFontSize + 4.0),
+                  parentTextColor,
+                  sidebarTheme.menuFontSize + 4.0,
                 ),
                 const SizedBox(width: kDefaultPadding * 0.5),
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: sidebarTheme.menuFontSize,
-                  ),
+                  style: TextStyle(fontSize: sidebarTheme.menuFontSize),
                 ),
               ],
             ),
-            children: children.map<Widget>((childMenu) {
-              return _sidebarMenu(
-                context,
-                EdgeInsets.fromLTRB(
-                  sidebarTheme.menuExpandedChildLeftPadding,
-                  sidebarTheme.menuExpandedChildTopPadding,
-                  sidebarTheme.menuExpandedChildRightPadding,
-                  sidebarTheme.menuExpandedChildBottomPadding,
-                ),
-                childMenu.uri,
-                childMenu.icon,
-                childMenu.title(context),
-                (currentLocation.startsWith(childMenu.uri)),
-              );
-            }).toList(growable: false),
+            children: children
+                .map<Widget>((childMenu) {
+                  return _sidebarMenu(
+                    context,
+                    EdgeInsets.fromLTRB(
+                      sidebarTheme.menuExpandedChildLeftPadding,
+                      sidebarTheme.menuExpandedChildTopPadding,
+                      sidebarTheme.menuExpandedChildRightPadding,
+                      sidebarTheme.menuExpandedChildBottomPadding,
+                    ),
+                    childMenu.uri,
+                    childMenu.icon,
+                    childMenu.title(context),
+                    (currentLocation.startsWith(childMenu.uri)),
+                  );
+                })
+                .toList(growable: false),
           ),
         ),
       ),
@@ -470,11 +472,12 @@ class SidebarHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _textButton(
-                    themeData,
-                    sidebarTheme,
-                    Icons.manage_accounts_rounded,
-                    lang.account,
-                    onAccountButtonPressed),
+                  themeData,
+                  sidebarTheme,
+                  Icons.manage_accounts_rounded,
+                  lang.account,
+                  onAccountButtonPressed,
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
                   child: VerticalDivider(
@@ -485,8 +488,13 @@ class SidebarHeader extends StatelessWidget {
                     endIndent: kTextPadding,
                   ),
                 ),
-                _textButton(themeData, sidebarTheme, Icons.login_rounded,
-                    lang.logout, onLogoutButtonPressed),
+                _textButton(
+                  themeData,
+                  sidebarTheme,
+                  Icons.login_rounded,
+                  lang.logout,
+                  onLogoutButtonPressed,
+                ),
               ],
             ),
           ),
@@ -495,8 +503,13 @@ class SidebarHeader extends StatelessWidget {
     );
   }
 
-  Widget _textButton(ThemeData themeData, AppSidebarTheme sidebarTheme,
-      IconData icon, String text, void Function() onPressed) {
+  Widget _textButton(
+    ThemeData themeData,
+    AppSidebarTheme sidebarTheme,
+    IconData icon,
+    String text,
+    void Function() onPressed,
+  ) {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
@@ -505,19 +518,70 @@ class SidebarHeader extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: (sidebarTheme.headerUsernameFontSize + 4.0),
-          ),
+          Icon(icon, size: (sidebarTheme.headerUsernameFontSize + 4.0)),
           const SizedBox(width: kDefaultPadding * 0.5),
           Text(
             text,
-            style: TextStyle(
-              fontSize: sidebarTheme.headerUsernameFontSize,
-            ),
+            style: TextStyle(fontSize: sidebarTheme.headerUsernameFontSize),
           ),
         ],
       ),
     );
   }
+}
+
+/// Material `Icons.map` glyphs do not paint in this app (blank square).
+/// Draw the folded-map mark so the drawer entry stays recognizable.
+Widget _menuIcon(IconData icon, Color color, double size) {
+  if (_isMapIcon(icon)) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _FoldedMapIconPainter(color),
+    );
+  }
+  return Icon(icon, size: size, color: color);
+}
+
+bool _isMapIcon(IconData icon) {
+  return icon.codePoint == Icons.map.codePoint ||
+      icon.codePoint == Icons.map_rounded.codePoint ||
+      icon.codePoint == Icons.map_outlined.codePoint ||
+      icon.codePoint == Icons.map_sharp.codePoint;
+}
+
+class _FoldedMapIconPainter extends CustomPainter {
+  const _FoldedMapIconPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.shortestSide / 24;
+    canvas.save();
+    canvas.scale(scale);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final map = Path()
+      ..moveTo(3, 6)
+      ..lineTo(9, 4)
+      ..lineTo(15, 6)
+      ..lineTo(21, 4)
+      ..lineTo(21, 18)
+      ..lineTo(15, 20)
+      ..lineTo(9, 18)
+      ..lineTo(3, 20)
+      ..close();
+    canvas.drawPath(map, stroke);
+    canvas.drawLine(const Offset(9, 4), const Offset(9, 18), stroke);
+    canvas.drawLine(const Offset(15, 6), const Offset(15, 20), stroke);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FoldedMapIconPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
