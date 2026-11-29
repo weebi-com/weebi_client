@@ -193,137 +193,199 @@ class _MapBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned.fill(child: mapView),
-        Positioned(
-          top: 12,
-          left: 12,
-          right: 12,
-          child: PointerInterceptor(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Stack(
+          children: [
+            Positioned.fill(child: mapView),
+            Positioned(
+              top: 12,
+              // Leaflet zoom sits at the top-left. Keep the toolbar clear of it.
+              left: _zoomControlClearance,
+              right: 12,
+              child: PointerInterceptor(
+                child: _MapToolbar(
+                  lang: lang,
+                  toolbarWidth:
+                      constraints.maxWidth - _zoomControlClearance - 12,
+                  groupBy: groupBy,
+                  searchController: searchController,
+                  onGroupByChanged: onGroupByChanged,
+                  onSearch: onSearch,
+                ),
+              ),
+            ),
+            if (unplaced.isNotEmpty)
+              Positioned(
+                right: 12,
+                bottom: 12,
+                width: 280,
+                child: PointerInterceptor(
                   child: Material(
-                    elevation: 2,
+                    elevation: 3,
                     borderRadius: BorderRadius.circular(12),
-                    child: TextField(
-                      key: const Key('mapSearchField'),
-                      controller: searchController,
-                      decoration: InputDecoration(
-                        hintText: lang.mapSearchHint,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        prefixIcon: const Icon(Icons.search),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 0,
-                        ),
-                      ),
-                      onSubmitted: onSearch,
-                      textInputAction: TextInputAction.search,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Material(
-                  elevation: 2,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: SegmentedButton<MapGroupBy>(
-                      segments: [
-                        ButtonSegment(
-                          value: MapGroupBy.chainName,
-                          label: Text(lang.mapGroupByChain),
-                        ),
-                        ButtonSegment(
-                          value: MapGroupBy.countryCode,
-                          label: Text(lang.mapGroupByCountry),
-                        ),
-                      ],
-                      selected: {groupBy},
-                      onSelectionChanged: (selected) {
-                        if (selected.isNotEmpty) {
-                          onGroupByChanged(selected.first);
-                        }
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (unplaced.isNotEmpty)
-          Positioned(
-            right: 12,
-            bottom: 12,
-            width: 280,
-            child: PointerInterceptor(
-              child: Material(
-                elevation: 3,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        lang.mapUnplacedHeading,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      ...unplaced.take(8).map(
-                            (u) => Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(
-                                '${u.name} (${u.chainName})',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            lang.mapUnplacedHeading,
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
-                      if (unplaced.length > 8)
-                        Text(
-                          '+${unplaced.length - 8}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                    ],
+                          const SizedBox(height: 8),
+                          ...unplaced
+                              .take(8)
+                              .map(
+                                (u) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    '${u.name} (${u.chainName})',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ),
+                          if (unplaced.length > 8)
+                            Text(
+                              '+${unplaced.length - 8}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        if (error != null)
-          Positioned(
-            left: 12,
-            bottom: 12,
-            child: PointerInterceptor(
-              child: Material(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(error!),
+            if (error != null)
+              Positioned(
+                left: 12,
+                bottom: 12,
+                child: PointerInterceptor(
+                  child: Material(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(error!),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        if (pins.isEmpty && unplaced.isEmpty && error == null)
-          Center(
-            child: PointerInterceptor(
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(lang.mapEmpty),
+            if (pins.isEmpty && unplaced.isEmpty && error == null)
+              Center(
+                child: PointerInterceptor(
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(lang.mapEmpty),
+                    ),
+                  ),
                 ),
               ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Room for Leaflet's top-left zoom control (margin + button width + gap).
+const double _zoomControlClearance = 52;
+
+const double _searchFieldMaxWidth = 340;
+
+class _MapToolbar extends StatelessWidget {
+  const _MapToolbar({
+    required this.lang,
+    required this.toolbarWidth,
+    required this.groupBy,
+    required this.searchController,
+    required this.onGroupByChanged,
+    required this.onSearch,
+  });
+
+  final Lang lang;
+  final double toolbarWidth;
+  final MapGroupBy groupBy;
+  final TextEditingController searchController;
+  final ValueChanged<MapGroupBy> onGroupByChanged;
+  final ValueChanged<String> onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = toolbarWidth.isFinite && toolbarWidth > 0
+        ? toolbarWidth
+        : _searchFieldMaxWidth;
+    final searchWidth = available < _searchFieldMaxWidth
+        ? available
+        : _searchFieldMaxWidth;
+    // Chain/country toggle needs its own space; stack it under the field when tight.
+    final stacked = available < _searchFieldMaxWidth + 200;
+
+    final search = SizedBox(
+      width: searchWidth,
+      child: Material(
+        elevation: 2,
+        borderRadius: BorderRadius.circular(12),
+        child: TextField(
+          key: const Key('mapSearchField'),
+          controller: searchController,
+          decoration: InputDecoration(
+            hintText: lang.mapSearchHint,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            prefixIcon: const Icon(Icons.search),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
             ),
           ),
-      ],
+          onSubmitted: onSearch,
+          textInputAction: TextInputAction.search,
+        ),
+      ),
+    );
+
+    final group = Material(
+      elevation: 2,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: SegmentedButton<MapGroupBy>(
+          segments: [
+            ButtonSegment(
+              value: MapGroupBy.chainName,
+              label: Text(lang.mapGroupByChain),
+            ),
+            ButtonSegment(
+              value: MapGroupBy.countryCode,
+              label: Text(lang.mapGroupByCountry),
+            ),
+          ],
+          selected: {groupBy},
+          onSelectionChanged: (selected) {
+            if (selected.isNotEmpty) {
+              onGroupByChanged(selected.first);
+            }
+          },
+        ),
+      ),
+    );
+
+    if (stacked) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [search, const SizedBox(height: 8), group],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [search, const SizedBox(width: 12), group],
     );
   }
 }
