@@ -117,6 +117,21 @@ class _LegacyDumpCatalogApi implements CatalogApi {
       CategoriesResponse();
 }
 
+CalibrePb _expense(int id, String title) {
+  return CalibrePb.create()
+    ..id = id
+    ..title = title
+    ..kind = ArticleKindPb.uncountable
+    ..status = true
+    ..articlesUncountable.add(
+      ArticleUncountablePb.create()
+        ..id = 1
+        ..calibreId = id
+        ..designation = title
+        ..kind = ArticleKindPb.uncountable,
+    );
+}
+
 CalibrePb _calibre(int id, String title, {bool status = true}) {
   return newRetailCalibre(
     id: id,
@@ -226,6 +241,21 @@ void main() {
     expect(await notifier.isCalibreTitleTaken('Cafe'), isTrue);
     expect(await notifier.isCalibreTitleTaken('Café', excludeId: 1), isFalse);
     expect(await notifier.isCalibreTitleTaken('Tea'), isFalse);
+  });
+
+  test('load hides facture libre uncountables and keeps a retail Transport',
+      () async {
+    final api = _FakeCatalogApi([
+      _expense(-3, 'Electricite'),
+      _calibre(1, 'Cola'),
+      _calibre(2, 'Transport'),
+    ]);
+    final notifier = CatalogNotifier(api: api, chainId: 'chain-1');
+    await notifier.load();
+    expect(notifier.items.map((c) => c.title), ['Cola', 'Transport']);
+    expect(notifier.total, 2);
+    expect(await notifier.isCalibreTitleTaken('Electricite'), isFalse);
+    expect(await notifier.isCalibreTitleTaken('Transport'), isTrue);
   });
 
   test('categoriesLabelFor joins titles that contain the calibre', () async {

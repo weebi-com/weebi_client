@@ -7,6 +7,7 @@ import 'package:web_admin/catalog/article_label.dart';
 import 'package:web_admin/catalog/catalog_api.dart';
 import 'package:web_admin/catalog/catalog_form_validator.dart';
 import 'package:web_admin/catalog/catalog_notifier.dart';
+import 'package:web_admin/catalog/catalog_visibility.dart';
 import 'package:web_admin/core/chain/resolve_chain_id.dart';
 import 'package:web_admin/core/constants/dimens.dart';
 import 'package:web_admin/core/routing/routes.dart';
@@ -100,6 +101,11 @@ class _CatalogEditScreenState extends State<CatalogEditScreen> {
     } else {
       try {
         final calibre = await _notifier.readOne(widget.calibreId!);
+        if (!isCatalogCalibre(calibre)) {
+          if (!mounted) return;
+          _goBack();
+          return;
+        }
         _draft = calibre;
         _bindDraft();
       } catch (e) {

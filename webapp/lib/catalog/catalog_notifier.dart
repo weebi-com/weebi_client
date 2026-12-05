@@ -4,6 +4,7 @@ import 'package:protos_weebi/protos_weebi_io.dart';
 import 'package:web_admin/catalog/article_label.dart';
 import 'package:web_admin/catalog/catalog_api.dart';
 import 'package:web_admin/catalog/catalog_ids.dart';
+import 'package:web_admin/catalog/catalog_visibility.dart';
 
 /// 0 = all, 1 = active, 2 = inactive (matches server statusFilter).
 class CatalogNotifier extends ChangeNotifier {
@@ -93,8 +94,14 @@ class CatalogNotifier extends ChangeNotifier {
           statusFilter: _statusFilter,
         ),
       );
-      _items = List<CalibrePb>.from(response.calibres);
-      _total = response.total > 0 ? response.total : _items.length;
+      final visible =
+          response.calibres.where(isCatalogCalibre).toList(growable: false);
+      final dropped = response.calibres.length - visible.length;
+      _items = visible;
+      final rawTotal =
+          response.total > 0 ? response.total : response.calibres.length;
+      _total = rawTotal - dropped;
+      if (_total < _items.length) _total = _items.length;
       try {
         final cats = await _api.readAllCategories(
           ReadCategoriesRequest(chainId: _chainId),
@@ -172,7 +179,7 @@ class CatalogNotifier extends ChangeNotifier {
           statusFilter: 0,
         ),
       );
-      return response.calibres.any(matches);
+      return response.calibres.where(isCatalogCalibre).any(matches);
     } catch (_) {
       return false;
     }

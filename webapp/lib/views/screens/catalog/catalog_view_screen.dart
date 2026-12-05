@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:protos_weebi/protos_weebi_io.dart';
 import 'package:web_admin/catalog/catalog_api.dart';
+import 'package:web_admin/catalog/catalog_visibility.dart';
 import 'package:web_admin/core/chain/resolve_chain_id.dart';
 import 'package:web_admin/core/constants/dimens.dart';
 import 'package:web_admin/core/money/money_formatting.dart';
@@ -67,6 +68,11 @@ class _CatalogViewScreenState extends State<CatalogViewScreen> {
       final calibre = await api.readOne(
         ReadCalibreRequest(chainId: chainId ?? '', calibreId: widget.calibreId),
       );
+      if (!isCatalogCalibre(calibre)) {
+        if (!mounted) return;
+        _goBackToCatalog();
+        return;
+      }
       var categories = <CategoryPb>[];
       try {
         final all = await api.readAllCategories(
