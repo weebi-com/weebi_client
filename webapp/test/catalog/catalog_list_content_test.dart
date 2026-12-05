@@ -230,6 +230,66 @@ void main() {
     expect(find.text('Type'), findsNothing);
   });
 
+  testWidgets('facture libre presets stay off the catalog table', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final cola = newRetailCalibre(
+      id: 1,
+      title: 'Cola',
+      designation: 'Cola 33cl',
+      price: 500,
+      cost: 200,
+      barcode: '123456',
+      unitsInOnePiece: 1,
+    );
+    final transport = newRetailCalibre(
+      id: 2,
+      title: 'Transport',
+      designation: 'Livraison',
+      price: 1000,
+      cost: 0,
+      barcode: '',
+      unitsInOnePiece: 1,
+    );
+    final electricite = CalibrePb.create()
+      ..id = -3
+      ..title = 'Electricite'
+      ..kind = ArticleKindPb.uncountable
+      ..status = true
+      ..articlesUncountable.add(
+        ArticleUncountablePb.create()
+          ..id = 1
+          ..calibreId = -3
+          ..designation = 'Electricite'
+          ..kind = ArticleKindPb.uncountable,
+      );
+    final notifier = CatalogNotifier(
+      api: _FakeCatalogApi([electricite, cola, transport]),
+      chainId: 'chain-1',
+    );
+    await notifier.load();
+
+    await tester.pumpWidget(
+      l10nApp(
+        home: ChangeNotifierProvider.value(
+          value: notifier,
+          child: Scaffold(
+            body: CatalogListContent(
+              onCreate: () {},
+              onOpen: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Electricite'), findsNothing);
+    expect(find.text('Cola'), findsOneWidget);
+    expect(find.text('Transport'), findsOneWidget);
+  });
+
   testWidgets('deleted calibre disappears from the table after reload',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
