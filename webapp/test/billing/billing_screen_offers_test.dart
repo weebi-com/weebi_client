@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:protos_weebi/protos_weebi_io.dart';
 import 'package:web_admin/generated/l10n.dart';
 import 'package:web_admin/views/screens/billing/billing_offers_gallery.dart';
 import 'package:web_admin/views/screens/billing/billing_referral_section.dart';
+import 'package:web_admin/core/billing/billing_error_l10n.dart'
+    show billingGrpcErrorMessage;
 
 import '../helpers/l10n_app.dart';
 
@@ -209,5 +212,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('billingOfferTeaserPremium')), findsOneWidget);
+  });
+
+  test('billingGrpcErrorMessage localizes permissionDenied in French',
+      () async {
+    final fr = await Lang.load(const Locale('fr'));
+    final readErr = billingGrpcErrorMessage(
+      GrpcError.permissionDenied('user does not have billing right: read'),
+      fr,
+    );
+    expect(readErr, fr.billingNoAccess);
+    expect(readErr, isNot(contains('user does not have billing right')));
+
+    final actionErr = billingGrpcErrorMessage(
+      GrpcError.permissionDenied('user does not have billing right: create'),
+      fr,
+      isAction: true,
+    );
+    expect(actionErr, fr.billingActionNotPermitted);
+
+    final emptyErr = billingGrpcErrorMessage(GrpcError.unknown(), fr);
+    expect(emptyErr, fr.firmErrorUnexpected);
   });
 }

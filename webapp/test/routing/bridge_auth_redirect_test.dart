@@ -34,6 +34,29 @@ void main() {
     });
   });
 
+  group('hasBridgeToken', () {
+    test('detects ?t= in document query', () {
+      expect(
+        hasBridgeToken(Uri.parse('https://cloud.weebi.com/?t=tok&product=premium')),
+        isTrue,
+      );
+    });
+
+    test('detects #/bridge fragment', () {
+      expect(
+        hasBridgeToken(Uri.parse('https://cloud.weebi.com/#/bridge?t=tok')),
+        isTrue,
+      );
+    });
+
+    test('false for normal billing URL', () {
+      expect(
+        hasBridgeToken(Uri.parse('https://cloud.weebi.com/#/billing?product=premium')),
+        isFalse,
+      );
+    });
+  });
+
   group('resolveAuthRedirect', () {
     const unrestricted = unrestrictedRoutes;
     const public = publicRoutes;
@@ -50,6 +73,39 @@ void main() {
             'product': 'syscohada',
             'year': '2025',
           },
+          unrestrictedRoutes: unrestricted,
+          publicRoutes: public,
+        ),
+        RouteUri.bridge,
+      );
+    });
+
+    test('rescues magic-link token on / to /bridge even when already logged in',
+        () {
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: RouteUri.home,
+          isLoggedIn: true,
+          hasFirm: true,
+          isServiceAccount: false,
+          documentQuery: {'t': 'abc', 'product': 'premium'},
+          unrestrictedRoutes: unrestricted,
+          publicRoutes: public,
+        ),
+        RouteUri.bridge,
+      );
+    });
+
+    test('rescues magic-link token on / to /bridge while BFF check is pending',
+        () {
+      expect(
+        resolveAuthRedirect(
+          matchedLocation: RouteUri.home,
+          isLoggedIn: false,
+          hasFirm: false,
+          isServiceAccount: false,
+          isAuthCheckPending: true,
+          documentQuery: {'t': 'abc', 'product': 'premium'},
           unrestrictedRoutes: unrestricted,
           publicRoutes: public,
         ),
