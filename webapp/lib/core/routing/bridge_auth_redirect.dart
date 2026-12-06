@@ -20,6 +20,19 @@ String resolveGoRouterInitialLocation(
   return path;
 }
 
+/// Whether [uri] carries an App->Web magic-link bridge handoff (either via
+/// document query `?t=…` or hash route `#/bridge`).
+bool hasBridgeToken(Uri uri) {
+  final docToken = uri.queryParameters['t']?.trim() ?? '';
+  if (docToken.isNotEmpty) return true;
+  final fragment = uri.fragment.trim();
+  if (fragment.isEmpty) return false;
+  final withSlash = fragment.startsWith('/') ? fragment : '/$fragment';
+  final q = withSlash.indexOf('?');
+  final path = q >= 0 ? withSlash.substring(0, q) : withSlash;
+  return path == '/bridge';
+}
+
 /// Whether [matchedLocation] may be opened without [isLoggedIn].
 bool isUnrestrictedLocation(
   String matchedLocation,
@@ -32,10 +45,11 @@ bool isUnrestrictedLocation(
 /// Returns a location to navigate to, or null to keep [matchedLocation].
 ///
 /// Rescue: when the document still has `?t=…` (App→Web magic link) but the
-/// hash route was lost and we landed on `/` or `/dashboard` while logged out,
-/// send the user to `/bridge` so BridgeScreen can exchange the token.
-/// Does **not** rescue `/login` so an explicit "Go to login" after a failed
-/// exchange is not bounced back into a spent-token loop.
+/// hash route was lost and we landed on `/` or `/dashboard`, send the user to
+/// `/bridge` so BridgeScreen exchanges the fresh token (even if the browser
+/// already holds an older session). BridgeScreen strips `?t=…` once consumed
+/// and `/login` is never rescued so an explicit "Go to login" after a failed
+/// exchange cannot loop.
 String? resolveAuthRedirect({
   required String matchedLocation,
   required bool isLoggedIn,
@@ -56,8 +70,6 @@ String? resolveAuthRedirect({
 }) {
   final token = documentQuery['t']?.trim() ?? '';
   if (token.isNotEmpty &&
-      !isLoggedIn &&
-      !isAuthCheckPending &&
       (matchedLocation == homeRoute || matchedLocation == dashboardRoute)) {
     return bridgeRoute;
   }

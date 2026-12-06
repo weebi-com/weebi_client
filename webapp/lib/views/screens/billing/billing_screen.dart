@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:protos_weebi/protos_weebi_io.dart';
 import 'package:auth_weebi/src/extensions/user_permissions_extensions.dart';
 import 'package:web_admin/core/routing/routes.dart';
+import 'package:web_admin/core/billing/billing_error_l10n.dart';
 import 'package:web_admin/core/billing/billing_url_utils.dart';
 import 'package:web_admin/core/web/web_platform.dart' as web;
 import 'package:web_admin/generated/l10n.dart';
@@ -327,9 +328,10 @@ class _BillingScreenState extends State<BillingScreen>
       }
     } on GrpcError catch (e) {
       if (mounted) {
+        final lang = Lang.of(context);
         setState(() {
           _loading = false;
-          _errorMessage = e.message ?? 'An error occurred';
+          _errorMessage = billingGrpcErrorMessage(e, lang);
           _dataLoaded = false;
           _checkoutProductId = null;
         });
@@ -645,9 +647,10 @@ class _BillingScreenState extends State<BillingScreen>
         'detail': e.message ?? '',
       });
       if (mounted) {
+        final lang = Lang.of(context);
         setState(() {
           _checkoutProductId = null;
-          _errorMessage = e.message ?? 'Checkout failed';
+          _errorMessage = billingGrpcErrorMessage(e, lang, isAction: true);
         });
       }
     } catch (e) {
@@ -727,9 +730,10 @@ class _BillingScreenState extends State<BillingScreen>
         'detail': e.message ?? '',
       });
       if (mounted) {
+        final lang = Lang.of(context);
         setState(() {
           _checkoutProductId = null;
-          _errorMessage = e.message ?? 'Checkout failed';
+          _errorMessage = billingGrpcErrorMessage(e, lang, isAction: true);
         });
       }
     } catch (e) {
@@ -2115,9 +2119,10 @@ class _AssignSeatDialogState extends State<_AssignSeatDialog> {
       if (mounted) widget.onAssigned();
     } on GrpcError catch (e) {
       if (mounted) {
+        final lang = Lang.of(context);
         setState(() {
           _assigning = false;
-          _error = e.message ?? 'Failed to assign seat';
+          _error = billingGrpcErrorMessage(e, lang, isAction: true);
         });
       }
     } catch (e) {

@@ -1,11 +1,15 @@
+import 'package:boutiques_weebi/boutiques_weebi.dart' show BoutiqueProvider;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:protos_weebi/grpc.dart';
-import 'package:web_admin/core/routing/routes.dart';
 import 'package:web_admin/core/billing/billing_bridge_destination.dart';
+import 'package:web_admin/core/billing/billing_url_utils.dart';
+import 'package:web_admin/core/routing/routes.dart';
 import 'package:web_admin/core/services/auth_service.dart';
+import 'package:web_admin/core/web/web_platform.dart' as web;
 import 'package:web_admin/providers/current_user_provider.dart';
+import 'package:web_admin/providers/tickets_boutique_cache.dart';
 import 'package:web_admin/providers/user_data_provider.dart';
 
 /// Consumes App->Web magic-link token, establishes BFF session, opens billing.
@@ -52,6 +56,11 @@ class _BridgeScreenState extends State<BridgeScreen> {
 
       if (!mounted) return;
 
+      // Clear any previous browser session's cached firm/boutique state before
+      // activating the magic-link session.
+      context.read<BoutiqueProvider>().clearSession();
+      context.read<TicketsBoutiqueCache>().clear();
+
       // Mark legacy go_router gate as logged-in *before* readOneUser / billing
       // navigation so refreshListenable cannot bounce us to /login mid-bridge.
       await context.read<UserDataProvider>().setUserDataAsync(
@@ -76,6 +85,9 @@ class _BridgeScreenState extends State<BridgeScreen> {
       }
 
       if (!mounted) return;
+      // Strip the consumed `?t=…` from the document URL so reloads or later
+      // visits to `/` do not re-enter `/bridge` with a spent token.
+      web.replaceHistoryState(clearBridgeQueryParams(web.locationHref));
       GoRouter.of(context).go(destination.billingLocation);
     } on GrpcError catch (e) {
       if (!mounted) return;

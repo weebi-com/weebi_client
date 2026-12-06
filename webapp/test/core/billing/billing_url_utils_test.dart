@@ -35,4 +35,29 @@ void main() {
       expect(cleaned, url);
     });
   });
+
+  group('clearBridgeQueryParams', () {
+    test('strips t, product, year from document query while preserving hash', () {
+      const url =
+          'https://cloud.weebi.com/?t=cQ123&product=premium#/billing?product=premium';
+      expect(
+        clearBridgeQueryParams(url),
+        'https://cloud.weebi.com/#/billing?product=premium',
+      );
+    });
+
+    test('preserves unrelated document query params', () {
+      const url =
+          'https://cloud.weebi.com/?foo=bar&t=tok&product=syscohada&year=2025#/bridge';
+      expect(
+        clearBridgeQueryParams(url),
+        'https://cloud.weebi.com/?foo=bar#/bridge',
+      );
+    });
+
+    test('returns original URL when no document query', () {
+      const url = 'https://cloud.weebi.com/#/billing?product=premium';
+      expect(clearBridgeQueryParams(url), url);
+    });
+  });
 }

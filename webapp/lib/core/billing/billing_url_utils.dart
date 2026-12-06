@@ -27,3 +27,23 @@ String clearCheckoutQueryParams(String currentUrl) {
 
   return '${uri.origin}${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}#$newFragment';
 }
+
+/// Removes App->Web magic-link bridge query parameters (`t`, `product`, `year`)
+/// from the document URL while preserving the hash fragment and unrelated query params.
+///
+/// Example: `https://cloud.weebi.com/?t=abc&product=premium#/billing?product=premium`
+/// becomes `https://cloud.weebi.com/#/billing?product=premium`.
+String clearBridgeQueryParams(String currentUrl) {
+  final uri = Uri.parse(currentUrl);
+  if (!uri.hasQuery) return currentUrl;
+
+  final cleaned = Map<String, String>.from(uri.queryParameters)
+    ..remove('t')
+    ..remove('product')
+    ..remove('year');
+
+  final queryPart =
+      cleaned.isEmpty ? '' : '?${Uri(queryParameters: cleaned).query}';
+  final fragmentPart = uri.hasFragment ? '#${uri.fragment}' : '';
+  return '${uri.origin}${uri.path}$queryPart$fragmentPart';
+}
